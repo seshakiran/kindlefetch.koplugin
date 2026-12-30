@@ -1,5 +1,13 @@
 # Changelog
 
+<!-- plugin-release-26838c22718bd17a19c5 -->
+## Kindle Fetch 0.10.2
+
+App Store discovery and update tracking are improved. The plugin retains automatic upload-session renewal while connected and lets you import a book before opening it.
+
+[Release details](RELEASE_NOTES.md)
+<!-- /plugin-release-26838c22718bd17a19c5 -->
+
 ## 0.10.2 — community marketplace support
 
 - Document App Store installation, repository matching and updates.
