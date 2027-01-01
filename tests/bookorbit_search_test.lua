@@ -18,3 +18,17 @@ Bridge.unregister(second)
 assert(shared.kindlefetch_search == nil)
 assert(shared.kindlefetch_import_api == nil)
 print("PASS: BookOrbit search handoff validates/normalizes queries and unregisters only its owning reader instance")
+
+local related_calls = 0
+local owner = Bridge.register(function() end, function(id, title, ctx)
+    assert(id == 7 and title == "Seed" and ctx == context)
+    related_calls = related_calls + 1
+end)
+assert(not shared.kindlefetch_related("../bad", "Seed", context))
+assert(not shared.kindlefetch_related(7, "Seed", {}))
+assert(shared.kindlefetch_related(7, "Seed", context) and related_calls == 1)
+local successor = Bridge.register(function() end)
+Bridge.unregister(owner)
+assert(shared.kindlefetch_related == nil and shared.kindlefetch_search == successor)
+Bridge.unregister(successor)
+print("PASS: related books bridge validates context and releases its handler")

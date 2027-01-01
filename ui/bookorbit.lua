@@ -171,4 +171,44 @@ function UI.browse(folder)
     menu=Menu:new{title="Send to BookOrbit",item_table=items,width=size.w,height=size.h,covers_fullscreen=true}
     UIManager:show(menu)
 end
+function UI.related(id, title, context)
+    if Queue.isActive() then Notify.info("Wait for the current BookOrbit operation to finish"); return end
+    local store, err = Store.load()
+    if not store then Notify.error(err); return end
+    local target = context and Client.normalizeUrl(context.server_url)
+    if not target or target ~= Client.normalizeUrl(store.config.server_url) then
+        Notify.error("The BookOrbit catalog and Kindle Fetch must use the same server"); return
+    end
+    if not store.config.access_token then Notify.info("Sign in under Kindle Fetch settings > BookOrbit uploads first"); return end
+    UIManager:show(ConfirmBox:new{
+        text="Find related books for " .. title .. "?\n\nBookOrbit will ask its enabled external catalogs. This does not download books or change reading progress.",
+        ok_text="Find related books",
+        ok_callback=function()
+            run("Finding related books...",function() return Client.new(store.config):relatedBooks(id) end,function(books)
+                if #books == 0 then Notify.info("No outside recommendations are available for this book"); return end
+                local menu,items
+                items={}
+                for _,book in ipairs(books) do
+                    local selected=book
+                    local author=table.concat(selected.authors,", ")
+                    items[#items+1]={text=selected.title .. (author~="" and " - "..author or ""),callback=function()
+                        UIManager:show(ConfirmBox:new{
+                            text=selected.title .. "\n" .. author .. "\n\nRelated according to " .. table.concat(selected.sources,", ") .. ". This is a catalog recommendation, not a verified shared theme. Availability and format must be checked in search.",
+                            ok_text="Find to import",
+                            ok_callback=function()
+                                local shared=require("pluginshare")
+                                if type(shared.kindlefetch_search)~="function" then Notify.error("Restart KOReader to enable Kindle Fetch search"); return end
+                                UIManager:close(menu)
+                                shared.kindlefetch_search(selected.title .. (author~="" and " "..author or ""),context)
+                            end,
+                        })
+                    end}
+                end
+                local size=Screen:getSize()
+                menu=Menu:new{title="Related to "..title,item_table=items,width=size.w,height=size.h,covers_fullscreen=true}
+                UIManager:show(menu)
+            end)
+        end,
+    })
+end
 return UI

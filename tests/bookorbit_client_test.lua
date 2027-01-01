@@ -79,3 +79,21 @@ assert(not client:request('GET','/auth/me'))
 assert(timeout.block_timeout==17 and timeout.total_timeout==29)
 os.remove(path)
 print('PASS: BookOrbit native login/rotation, origin restrictions, streamed multipart bytes/length, response/error handling, timeout restoration')
+
+local before = #requests
+assert(not client:relatedBooks("../bad") and #requests == before)
+responses={{code=200,data={enabled=true,sources={"goodreads"}}}, {code=200,data={outcome="ok",suggestions={
+ {title="Outside",authors={"Author"},links={{source="goodreads"}}},
+ {title="Disabled source",authors={},links={{source="audible"}}},
+}}}}
+local related=assert(client:relatedBooks(123))
+assert(#related==1 and related[1].title=="Outside" and related[1].sources[1]=="goodreads")
+assert(requests[#requests].opts.method=="GET" and requests[#requests].opts.url:match("/discover/books/123$"))
+responses={{code=401,data={}}}
+local token=client.config.refresh_token
+assert(not client:relatedBooks(123))
+assert(client.config.refresh_token==token and #responses==0)
+assert(requests[#requests].opts.url:match("/discover/status$"))
+responses={{code=200,data={enabled=false}}}
+assert(not client:relatedBooks(123))
+print("PASS: related books uses configured sources, read-only endpoints and never rotates sessions")

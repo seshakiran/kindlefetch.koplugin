@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.3: Related books preview
+
+- Add an optional BookOrbit book-detail handoff to a simple e-reader recommendation list.
+- Use existing BookOrbit catalog sources and the existing native sign-in, with explicit external lookup and import actions.
+- Label catalog recommendations without claiming AI analysis or a verified shared theme.
+- Keep discovery independent of progress, annotations, session rotation and upload queue processing.
+- Requires the matching BookOrbit detail-menu patch; device installation has not yet been tested.
+
 ## 0.10.2 — community marketplace support
 
 - Document App Store installation, repository matching and updates.

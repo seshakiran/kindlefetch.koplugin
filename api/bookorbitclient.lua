@@ -166,4 +166,40 @@ function Client:upload(path)
         code == 0 or code >= 500 or code >= 200 and code < 300
 end
 
+-- Discovery does not renew sessions or operate the upload queue. A stale session
+-- is reported so the existing account lifecycle remains its sole owner.
+function Client:relatedBooks(book_id)
+    local id = tonumber(book_id)
+    if not id or id < 1 or id ~= math.floor(id) or id > 9007199254740991 then
+        return nil, "Choose a BookOrbit library book first"
+    end
+    local status, err = self:request("GET", "/discover/status")
+    if not status then return nil, err end
+    if status.enabled ~= true then return nil, "External discovery is disabled in BookOrbit" end
+    local enabled = {}
+    for _, source in ipairs(type(status.sources) == "table" and status.sources or {}) do
+        if source == "audible" or source == "goodreads" then enabled[source] = true end
+    end
+    if not next(enabled) then return nil, "No BookOrbit discovery sources are enabled" end
+    local data; data, err = self:request("GET", "/discover/books/" .. string.format("%.0f",id))
+    if not data then return nil, err end
+    if data.outcome == "unavailable" then return nil, "BookOrbit's catalog provider is unavailable; try later" end
+    local books = {}
+    for index, book in ipairs(type(data.suggestions) == "table" and data.suggestions or {}) do
+        if index > 24 then break end
+        local sources = {}
+        for _, link in ipairs(type(book.links) == "table" and book.links or {}) do
+            if enabled[link.source] then sources[#sources + 1] = link.source end
+        end
+        if type(book.title) == "string" and book.title ~= "" and #sources > 0 then
+            local authors = {}
+            for i, author in ipairs(type(book.authors) == "table" and book.authors or {}) do
+                if i > 4 then break end
+                if type(author) == "string" then authors[#authors + 1] = author:sub(1,255) end
+            end
+            books[#books + 1] = {title=book.title:sub(1,500),authors=authors,sources=sources}
+        end
+    end
+    return books
+end
 return Client

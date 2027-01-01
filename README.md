@@ -7,7 +7,7 @@
 A Z-Library-only plugin for KOReader, with direct downloads and native networking fixes for Android readers and background uploads to your BookOrbit library.
 
 [![Checks](https://github.com/seshakiran/kindlefetch.koplugin/actions/workflows/checks.yml/badge.svg)](https://github.com/seshakiran/kindlefetch.koplugin/actions/workflows/checks.yml)
-![Version](https://img.shields.io/badge/version-0.10.0-blue)
+![Version](https://img.shields.io/badge/version-0.10.3-blue)
 ![KOReader](https://img.shields.io/badge/reader-KOReader-333333)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -184,3 +184,22 @@ See the [BookOrbit integration notes and remaining roadmap](docs/BOOKORBIT_ROADM
 This fork builds on [william-spongberg/KindleFetch.koplugin](https://github.com/william-spongberg/KindleFetch.koplugin), itself derived from [justrals/KindleFetch](https://github.com/justrals/KindleFetch), and runs inside [KOReader](https://github.com/koreader/koreader).
 
 Distributed under the [MIT license](LICENSE), preserving the upstream copyright notice.
+
+
+## Related books preview
+
+Kindle Fetch 0.10.3 adds a text-only recommendation list when paired with the
+optional BookOrbit 2.7.2 detail-menu patch in the
+[reading stack](https://github.com/seshakiran/bookorbit-reading-stack).
+In BookOrbit, open a book's details, open the menu, and select **Related books**.
+Confirm the lookup, select a recommendation, then choose **Find to import** to
+use the existing search, import and open workflow. Catalog availability and ebook
+format still need to be checked; Audible suggestions can describe audiobooks.
+
+This uses the existing Kindle Fetch BookOrbit sign-in and the account's Discover
+permission and enabled providers. The paired KOReader sync key alone cannot access
+website discovery. It does not display the website's interactive graph. Discovery
+makes only GET requests and does not rotate login tokens, change reading state,
+retry parked jobs or automatically download recommendations. A stale login is
+reported through the existing account UI. The matching update is prepared in
+source; physical e-reader rendering and installation remain unverified.

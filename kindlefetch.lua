@@ -215,6 +215,8 @@ function KindleFetch:init()
     self.bookorbit_search_handler = BookOrbitSearch.register(function(query, context)
         self.bookorbit_context = context
         self:setupUI(query, nil, { "zlib" }, true)
+    end, function(id, title, context)
+        require("ui.bookorbit").related(id, title, context)
     end)
     Guard.scheduleIn(0.2, "resuming BookOrbit uploads", BookOrbitQueue.onResume, Guard.quiet)
 
