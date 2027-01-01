@@ -2,6 +2,7 @@
 
 ## 0.10.3: Related books preview
 
+- Add opt-in AI analysis through the configured BookOrbit model, verified book identities and Closest/Unexpected explanations. Open owned records without another import.
 - Add an optional BookOrbit book-detail handoff to a simple e-reader recommendation list.
 - Use existing BookOrbit catalog sources and the existing native sign-in, with explicit external lookup and import actions.
 - Label catalog recommendations without claiming AI analysis or a verified shared theme.

@@ -203,3 +203,13 @@ makes only GET requests and does not rotate login tokens, change reading state,
 retry parked jobs or automatically download recommendations. A stale login is
 reported through the existing account UI. The matching update is prepared in
 source; physical e-reader rendering and installation remain unverified.
+
+
+The pending 0.10.3 companion also supports **Analyze connections with AI** in
+that BookOrbit detail menu, after the server AI feature is installed and enabled.
+It asks before sending catalog metadata to the configured model, displays
+Closest/Unexpected reasons as AI interpretations, and offers **View in BookOrbit**
+for owned records or **Find to import** for external records. AI analysis uses the
+new explicit POST endpoint and the server's spending ledger; it does not touch
+reading progress, annotations or parked uploads. No e-reader installation has
+been performed yet.

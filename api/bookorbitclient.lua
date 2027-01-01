@@ -46,7 +46,8 @@ function Client:request(method, path, body, source, length, content_type)
     local chunks, received = {}, 0
     local old_block, old_total = socketutil.block_timeout, socketutil.total_timeout
     local uploading = content_type and content_type:match("^multipart/")
-    socketutil:set_timeout(uploading and 30 or 8, uploading and math.min(7200,120 + math.ceil((length or 0)/8192)) or 20)
+    local analyzing = method == "POST" and path == "/library-map/analysis"
+    socketutil:set_timeout(analyzing and 100 or uploading and 30 or 8, analyzing and 100 or uploading and math.min(7200,120 + math.ceil((length or 0)/8192)) or 20)
     local called, ok, code = pcall(http.request, {
         url=self.config.server_url .. path, method=method, headers=headers, source=source,
         redirect=false,
@@ -198,6 +199,33 @@ function Client:relatedBooks(book_id)
                 if type(author) == "string" then authors[#authors + 1] = author:sub(1,255) end
             end
             books[#books + 1] = {title=book.title:sub(1,500),authors=authors,sources=sources}
+        end
+    end
+    return books
+end
+function Client:analyzeRelatedBooks(book_id)
+    local id = tonumber(book_id)
+    if not id or id < 1 or id ~= math.floor(id) or id > 9007199254740991 then return nil, "Choose a BookOrbit library book first" end
+    local status, err = self:request("GET", "/library-map/status")
+    if not status then return nil, err end
+    if status.ready ~= true then return nil, "Enable Library Map and choose the Fast model under BookOrbit AI settings first" end
+    local data; data, err = self:request("POST", "/library-map/analysis", {bookId=id,consent=true})
+    if not data then return nil, err end
+    local books = {}
+    for index, relation in ipairs(type(data.connections) == "table" and data.connections or {}) do
+        if index > 12 then break end
+        local book = relation.book
+        if relation.provenance == "ai-interpretation" and type(book) == "table" and type(book.title) == "string" and type(relation.reason) == "string" then
+            local authors, sources = {}, {}
+            for i, author in ipairs(type(book.authors) == "table" and book.authors or {}) do
+                if i > 4 then break end
+                if type(author) == "string" then authors[#authors + 1] = author:sub(1,255) end
+            end
+            for _, link in ipairs(type(book.links) == "table" and book.links or {}) do
+                if link.source == "goodreads" or link.source == "audible" then sources[#sources + 1] = link.source end
+            end
+            if #sources == 0 then sources[1] = "BookOrbit library" end
+            books[#books + 1] = {title=book.title:sub(1,500),authors=authors,sources=sources,reason=relation.reason:sub(1,600),book_id=type(book.id)=="number" and book.id > 0 and book.id <= 9007199254740991 and book.id == math.floor(book.id) and book.id or nil,ai=true,mode=relation.mode=="unexpected" and "Unexpected" or "Closest"}
         end
     end
     return books

@@ -16,6 +16,7 @@ function Bridge.register(search, related)
         return true
     end
     PluginShare.kindlefetch_related = nil
+    PluginShare.kindlefetch_related_ai_api = nil
     if related then
         local related_handler = function(id, title, context)
             id = tonumber(id)
@@ -25,6 +26,7 @@ function Bridge.register(search, related)
             return true
         end
         PluginShare.kindlefetch_related = related_handler
+        PluginShare.kindlefetch_related_ai_api = 1
         related_handlers[handler] = related_handler
     end
     PluginShare.kindlefetch_search = handler
@@ -35,6 +37,7 @@ end
 function Bridge.unregister(handler)
     if related_handlers[handler] and PluginShare.kindlefetch_related == related_handlers[handler] then
         PluginShare.kindlefetch_related = nil
+        PluginShare.kindlefetch_related_ai_api = nil
     end
     related_handlers[handler] = nil
     if PluginShare.kindlefetch_search == handler then

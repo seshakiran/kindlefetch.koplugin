@@ -180,22 +180,32 @@ function UI.related(id, title, context)
         Notify.error("The BookOrbit catalog and Kindle Fetch must use the same server"); return
     end
     if not store.config.access_token then Notify.info("Sign in under Kindle Fetch settings > BookOrbit uploads first"); return end
+    local analyzing = context.analysis == true
     UIManager:show(ConfirmBox:new{
-        text="Find related books for " .. title .. "?\n\nBookOrbit will ask its enabled external catalogs. This does not download books or change reading progress.",
-        ok_text="Find related books",
+        text=(analyzing and "Analyze connections with AI for " or "Find related books for ") .. title .. (analyzing and "?\n\nTitles, authors, subjects and short catalog summaries go to your configured AI provider. Suggestions are checked against enabled catalogs. Uses your AI allowance. Reading progress, highlights and book files are excluded." or "?\n\nBookOrbit will ask its enabled external catalogs. This does not download books or change reading progress."),
+        ok_text=analyzing and "Analyze with AI" or "Find related books",
         ok_callback=function()
-            run("Finding related books...",function() return Client.new(store.config):relatedBooks(id) end,function(books)
-                if #books == 0 then Notify.info("No outside recommendations are available for this book"); return end
+            run(analyzing and "Analyzing and verifying books..." or "Finding related books...",function()
+                local client = Client.new(store.config)
+                if analyzing then return client:analyzeRelatedBooks(id) end
+                return client:relatedBooks(id)
+            end,function(books)
+                if #books == 0 then Notify.info("No verified connections are available for this book"); return end
                 local menu,items
                 items={}
                 for _,book in ipairs(books) do
                     local selected=book
                     local author=table.concat(selected.authors,", ")
-                    items[#items+1]={text=selected.title .. (author~="" and " - "..author or ""),callback=function()
+                    items[#items+1]={text=(selected.ai and "AI / "..selected.mode..": " or "") .. selected.title .. (author~="" and " - "..author or ""),callback=function()
                         UIManager:show(ConfirmBox:new{
-                            text=selected.title .. "\n" .. author .. "\n\nRelated according to " .. table.concat(selected.sources,", ") .. ". This is a catalog recommendation, not a verified shared theme. Availability and format must be checked in search.",
-                            ok_text="Find to import",
+                            text=selected.title .. "\n" .. author .. (selected.ai and "\n\nAI interpretation: " .. selected.reason .. "\n\nBook identity verified through " .. table.concat(selected.sources,", ") .. ". The connection remains an interpretation, not a documented fact." or "\n\nRelated according to " .. table.concat(selected.sources,", ") .. ". This is a catalog recommendation, not a verified shared theme.") .. " Availability and format must be checked in search.",
+                            ok_text=selected.book_id and "View in BookOrbit" or "Find to import",
                             ok_callback=function()
+                                if selected.book_id then
+                                    UIManager:close(menu)
+                                    context.on_imported({book_id=selected.book_id})
+                                    return
+                                end
                                 local shared=require("pluginshare")
                                 if type(shared.kindlefetch_search)~="function" then Notify.error("Restart KOReader to enable Kindle Fetch search"); return end
                                 UIManager:close(menu)

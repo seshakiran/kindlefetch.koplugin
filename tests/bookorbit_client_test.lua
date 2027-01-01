@@ -97,3 +97,17 @@ assert(requests[#requests].opts.url:match("/discover/status$"))
 responses={{code=200,data={enabled=false}}}
 assert(not client:relatedBooks(123))
 print("PASS: related books uses configured sources, read-only endpoints and never rotates sessions")
+
+responses={{code=200,data={ready=true}}, {code=201,data={connections={
+ {provenance="ai-interpretation",mode="unexpected",reason="A contrasting perspective.",book={id=19,title="Owned",authors={"Writer"},links={}}},
+ {provenance="unverified",reason="Do not trust",book={title="Unverified"}},
+}}}}
+local ai_books=assert(client:analyzeRelatedBooks(123))
+assert(#ai_books==1 and ai_books[1].ai and ai_books[1].mode=="Unexpected" and ai_books[1].book_id==19)
+local ai_request=requests[#requests]
+assert(ai_request.opts.method=="POST" and ai_request.opts.url:match("/library%-map/analysis$"))
+assert(values[ai_request.body].consent==true and values[ai_request.body].bookId==123)
+assert(timeout.block_timeout==17 and timeout.total_timeout==29)
+responses={{code=200,data={ready=false,reason="disabled"}}}
+assert(not client:analyzeRelatedBooks(123))
+print("PASS: AI reader analysis uses explicit consent, verified connections and preserves owned-book IDs and timeout settings")
